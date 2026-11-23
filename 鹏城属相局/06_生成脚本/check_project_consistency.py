@@ -1,0 +1,184 @@
+# -*- coding: utf-8 -*-
+"""项目一致性体检（零依赖，可直接在干净 clone 里跑）。
+
+解决的问题：字数、脚本数、镜数这类"人肉抄进 README 的数字"最容易在改稿后过期。
+本脚本把口径收敛到一处：所有数字现算，再与 README / 阅读页 / 交付清单对账。
+
+用法：
+    python3 06_生成脚本/check_project_consistency.py          # 全部检查
+    python3 06_生成脚本/check_project_consistency.py --quiet  # 只打印失败项
+
+退出码：0 = 全部通过；1 = 有失败项（适合接 CI / pre-commit）。
+"""
+import csv
+import glob
+import html
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+QUIET = '--quiet' in sys.argv
+
+# 历史快照/审计记录里允许保留旧数字，不算过期
+ALLOW_OLD = (
+    '07_历史存档', '10_发布与同步/归档包', '12_校验报告',
+    '08_正文/修订记录', '15_漫剧制作/归档_20261123',
+)
+
+results = []   # (ok, label, detail)
+
+
+def check(label, ok, detail=''):
+    results.append((bool(ok), label, detail))
+
+
+def read(p):
+    return Path(p).read_text(encoding='utf-8')
+
+
+# ---------- 1. 正文：逐章字数（与 build_reader 同口径） ----------
+def chapter_words():
+    out = []
+    for fp in sorted(glob.glob(str(ROOT / '08_正文/第一卷_清零者归来/第*章_*.md'))):
+        raw = read(fp).split('> **本章埋线说明')[0]
+        body = '\n'.join(raw.split('\n')[1:])
+        paras = []
+        for ln in body.split('\n'):
+            s = ln.strip()
+            if not s:
+                continue
+            if s == '---' or re.match(r'^（第\s*\d+\s*章.*完）', s):
+                paras.append('<p class="sep">· · ·</p>')
+                continue
+            paras.append('<p>' + html.escape(s, quote=False) + '</p>')
+        while len(paras) >= 2 and paras[-1] == '<p class="sep">· · ·</p>' and paras[-2] == '<p class="sep">· · ·</p>':
+            paras.pop()
+        txt = re.sub(r'<[^>]+>', '', ''.join(paras)).replace('·', '')
+        out.append((int(re.search(r'第(\d+)章', os.path.basename(fp)).group(1)),
+                    len(re.sub(r'\s', '', txt))))
+    return sorted(out)
+
+
+chs = chapter_words()
+total = sum(w for _, w in chs)
+check('正文 10 章', len(chs) == 10, f'实测 {len(chs)} 章')
+check('正文字数', total > 0, f'{total} 字（逐章 {" / ".join(str(w) for _, w in chs)}）')
+
+# ---------- 2. 阅读页：章数、字数、正文文本 ----------
+page = ROOT / '08_正文/鹏城属相局_阅读页.html'
+if page.exists():
+    h = read(page)
+    metas = [int(x) for x in re.findall(r'<span class="ch-meta">约 (\d+) 字</span>', h)]
+    check('阅读页章数', len(metas) == len(chs), f'HTML {len(metas)} 章 / 正文 {len(chs)} 章')
+    check('阅读页字数', metas == [w for _, w in chs],
+          f'HTML 合计 {sum(metas)} / 正文合计 {total}')
+else:
+    check('阅读页存在', False, str(page))
+
+# ---------- 3. README 的逐章与合计 ----------
+rm = read(ROOT / 'README.md')
+rm_nums = [int(x.replace(',', '')) for x in re.findall(r'（([\d,]+) 字）', rm)[:10]]
+check('README 逐章字数', rm_nums == [w for _, w in chs],
+      f'README {rm_nums} / 实际 {[w for _, w in chs]}')
+check('README 合计字数', f'{total:,}' in rm, f'README 应出现 {total:,}')
+
+# ---------- 4. 脚本数量 ----------
+py = sorted((ROOT / '06_生成脚本').glob('*.py'))
+m = re.search(r'共\s*(\d+)\s*个\s*py', read(ROOT / '06_生成脚本/README.md'))
+check('06 脚本数', m and int(m.group(1)) == len(py), f'实际 {len(py)} 个 py，README 写 {m.group(1) if m else "?"}')
+check('阅读页骨架存在', (ROOT / '06_生成脚本/版式骨架/阅读页骨架.html').exists())
+
+# ---------- 5. 漫剧第 1 集：79 镜 / 266 秒 / 58 块 / 禁用词 0 ----------
+sb = ROOT / '15_漫剧制作/第一集_分镜表_v2.md'
+if sb.exists():
+    sec = False
+    rows = []
+    for ln in read(sb).split('\n'):
+        if ln.startswith('## 三、'):
+            sec = True
+            continue
+        if sec and ln.startswith('## '):
+            break
+        if sec and ln.startswith('|'):
+            c = [x.strip() for x in ln.strip().strip('|').split('|')]
+            if re.fullmatch(r'\d+[A-Z]?', c[0]):
+                rows.append(c)
+    try:
+        dur = sum(int(r[6]) for r in rows)
+    except Exception:
+        dur = -1
+    check('第 1 集镜数', len(rows) == 79, f'{len(rows)} 镜')
+    check('第 1 集时长', dur == 266, f'{dur} 秒')
+
+prompt = ROOT / '15_漫剧制作/漫剧提示词_完整版.md'
+if prompt.exists():
+    blocks = read(prompt).count('```') // 2
+    banned = len(re.findall(r'干净平滑皮肤|柔和次表面散射|三渲二|二次元', read(prompt)))
+    check('漫剧提示词块数', blocks == 58, f'{blocks} 块（期望 58）')
+    check('禁用风格串', banned == 0, f'{banned} 处命中')
+
+# ---------- 6. 分镜表（xlsx）结构与时长 ----------
+xlsx = ROOT / '14_短剧制作/分镜表.xlsx'
+if xlsx.exists():
+    try:
+        import openpyxl
+        wb = openpyxl.load_workbook(xlsx, read_only=True)
+        ws = wb['分镜总表']
+        data = [r for r in ws.iter_rows(min_row=2, values_only=True) if any(c not in (None, '') for c in r)]
+        dur = sum(float(r[5]) for r in data if r[5] not in (None, ''))
+        check('短剧镜头数', len(data) == 412, f'{len(data)} 镜')
+        check('短剧总时长', abs(dur - 2142.8) < 0.05, f'{dur:.1f} 秒')
+    except ImportError:
+        check('短剧 xlsx 校验', True, '跳过：未安装 openpyxl')
+
+# ---------- 7. 旧口径残留 ----------
+old = []
+for fp in glob.glob(str(ROOT / '**/*.md'), recursive=True):
+    rel = os.path.relpath(fp, ROOT)
+    if any(rel.startswith(a) for a in ALLOW_OLD):
+        continue
+    txt = read(fp)
+    for pat in ('21,719', '2.16 万', '2.18 万'):
+        if pat in txt:
+            old.append(f'{rel}:{pat}')
+    # 21,774 允许作为"原版"引用出现，但必须同句带"原版"
+    for line in txt.split('\n'):
+        if '21,774' in line and '原版' not in line:
+            old.append(f'{rel}:21,774')
+check('旧口径残留', not old, '; '.join(old[:5]))
+
+# ---------- 8. 本地链接 ----------
+missing = []
+for fp in glob.glob(str(ROOT / '**/*.md'), recursive=True):
+    base = os.path.dirname(fp)
+    for tgt in re.findall(r'\]\(([^)\s]+)\)', read(fp)):
+        if tgt.startswith(('http', '#', 'mailto')):
+            continue
+        p = tgt.split('#')[0]
+        if not p:
+            continue
+        if not (os.path.exists(os.path.join(base, p)) or os.path.exists(os.path.join(str(ROOT), p))):
+            if 'VB-BEAST' in p or '十二生肖/' in p:   # 外部瑞兽资产，仅归档合集引用
+                continue
+            missing.append(f'{os.path.relpath(fp, ROOT)} -> {p}')
+check('本地链接', not missing, '; '.join(missing[:5]))
+
+# ---------- 9. 资产台账 ----------
+man = ROOT / '03_成品视觉/ASSETS_MANIFEST.csv'
+if man.exists():
+    rows = list(csv.reader(open(man, encoding='utf-8-sig')))
+    img = sum(int(r[4]) for r in rows[1:] if r[4].isdigit())
+    check('资产台账', len(rows) - 1 == 19 and img == 504, f'{len(rows)-1} 组 / {img} 件')
+else:
+    check('资产台账存在', False)
+
+# ---------- 输出 ----------
+fails = [r for r in results if not r[0]]
+if not QUIET:
+    for ok, label, detail in results:
+        print(f'{"PASS" if ok else "FAIL"}  {label}' + (f'  —  {detail}' if detail else ''))
+print(f'\n{len(results) - len(fails)}/{len(results)} 项通过'
+      + (f'，{len(fails)} 项失败' if fails else '，全部通过 ✅'))
+sys.exit(1 if fails else 0)

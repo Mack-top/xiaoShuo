@@ -1,19 +1,21 @@
 # 06_生成脚本 目录说明
 
-> 核对：2026-11-23｜共 38 个 py｜本目录只放脚本，不存放图片成品。
+> 核对：2026-11-23（复审后二次校准）｜共 39 个 py + 1 个版式骨架 html｜本目录只放脚本与骨架，不存放图片成品。
 
 ## 一、可复现性三条规则
 
 1. 新脚本一律用 `ROOT = Path(__file__).resolve().parents[1]` 定位项目根，禁止 `D:\Work\...`。
 2. 输入/输出路径写成 `ROOT / "目录" / "文件"`，字体用候选列表 + 降级。
 3. 依赖项目外 `.workbuddy` 或 `04/05` 素材目录的脚本，运行前先看下表“路径”列；缺输入时应报明确错误，不要静默跳过。
+4. 改完正文/镜数/提示词后，先跑 `python3 06_生成脚本/check_project_consistency.py`，再改任何"手写数字"文档。
 
 ## 二、脚本清单
 
 | 脚本 | 含盘符绝对路径 | 用途（docstring 首行） |
 |---|---|---|
 | `batch_remove_wm.py` | 是 | 【非本项目 · 勿运行】瑞兽项目套二/套三 24 张图去水印。 |
-| `build_reader.py` | 否 | 复用《异常序列》阅读页格式骨架，清空旧章节，填入《鹏城属相局》全部正文；可选参数：源目录 输出页 标题（默认行为不变，可生成优化版阅读页）。 |
+| `build_reader.py` | 否 | 用库内骨架 `版式骨架/阅读页骨架.html` + `08_正文/第一卷_清零者归来/` 生成阅读页；可选参数：源目录 输出页 标题。2026-11-23 复跑与现有 HTML 逐字节一致。 |
+| `check_project_consistency.py` | 否 | **项目一致性体检**：现算章节字数并与 README/阅读页对账，校验脚本数、79 镜/266 秒、58 块/禁用词、412 镜、旧口径、死链、资产台账；失败返回 1，可接 CI。 |
 | `check_ep1_video_prompts.py` | 否 | 校验 第一集_视频提示词_分时段运镜版.md 的结构完整性。 |
 | `clean_elders_wm.py` | 是 | 去除2位年长角色6张源图水印。水印在右下角。 |
 | `clean_heroes_v2_wm.py` | 是 | 批量去除男女主 v2 六张素材水印，输出验证图。 |
@@ -56,8 +58,9 @@
 - 已改相对路径并实跑：`build_reader.py`、`make_ep1_prompts_v2.py`、`make_manhua_prompts.py`、`ima_archive_prepare.py`、`ima_put_collections.py`、`rebuild_taiben_xlsx.py`。
 - `ima_archive_prepare.py` / `ima_put_collections.py` 不再含预签名 URL，改从环境变量 `IMA_CREATED_URLS` / `IMA_COLLECTION_URLS` 读取；未配置时只生成/跳过上传。
 - `make_heroes_v2_sheets.py`、`make_rest_sheets.py` 仍 `sys.path` 到项目外 `.workbuddy`，不保证可复现。
-- `build_reader.py` 的版式骨架取仓库根 `阅读页/《异常序列》第1-105章.html`（已在仓库内）；换仓库时需一并保留该文件。
+- `build_reader.py` 的版式骨架已内置为 `06_生成脚本/版式骨架/阅读页骨架.html`（含 head/CSS/nav/toast/GROUPS/阅读脚本，正文处留 `<!--SECTIONS-->` 占位），不再依赖仓库外文件；2026-11-23 复跑输出与 `08_正文/鹏城属相局_阅读页.html` **MD5 相同**。改版式请改骨架，不要在脚本里拼 HTML。
 - `batch_remove_wm.py` 实为瑞兽项目脚本（`0视觉资产库/十二生肖`），不属于本书；保留仅为追溯，**不要运行**。
+- 本目录另有 `版式骨架/阅读页骨架.html`（唯一非 py 文件）；它不是脚本，不要删除，否则 `build_reader.py` 会报"缺版式骨架"。
 - 其余含盘符路径的脚本大多读写 `04_原始素材/`、`05_去水印素材/`、`03_成品视觉/`，这些目录未随 Git 入库；换机运行时需先补素材并逐脚本改根路径。
 
 ## 四、运行示例
