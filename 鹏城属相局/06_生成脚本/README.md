@@ -1,6 +1,6 @@
 # 06_生成脚本 目录说明
 
-> 核对：2026-11-23（复审后二次校准）｜共 41 个 py + 1 个版式骨架 html｜本目录只放脚本与骨架，不存放图片成品。
+> 核对：2026-11-23（复审后二次校准）｜共 42 个 py + 1 个版式骨架 html｜本目录只放脚本与骨架，不存放图片成品。
 
 ## 一、可复现性三条规则
 
@@ -18,6 +18,7 @@
 | `batch_remove_wm.py` | 是 | 【非本项目 · 勿运行】瑞兽项目套二/套三 24 张图去水印。 |
 | `build_reader.py` | 否 | 用库内骨架 `版式骨架/阅读页骨架.html` + `08_正文/第一卷_清零者归来/` 生成阅读页；可选参数：源目录 输出页 标题。2026-11-23 复跑与现有 HTML 逐字节一致。 |
 | `check_project_consistency.py` | 否 | **项目一致性体检**：现算章节字数并与 README/阅读页对账，校验脚本数、79 镜/266 秒、58 块/禁用词、412 镜、旧口径、死链、资产台账；失败返回 1，可接 CI。 |
+| `check_cos_setup.py` | 否 | **COS 配置自检**：对照手册 §四–§五 核对桶地域/私有读/版本控制/生命周期四条/前缀内可写/删除权限收敛/预签名 URL，并扫仓库内密钥实值；`--offline` 只查本地项（零依赖）。FAIL 退 1，缺凭证/SDK 退 2。 |
 | `check_ep1_video_prompts.py` | 否 | 校验 第一集_视频提示词_分时段运镜版.md 的结构完整性。 |
 | `clean_elders_wm.py` | 是 | 去除2位年长角色6张源图水印。水印在右下角。 |
 | `clean_heroes_v2_wm.py` | 是 | 批量去除男女主 v2 六张素材水印，输出验证图。 |
@@ -74,6 +75,9 @@ cd 鹏城属相局
 python3 06_生成脚本/build_reader.py
 python3 06_生成脚本/make_manhua_prompts.py
 python3 06_生成脚本/make_ep1_prompts_v2.py
+
+# COS 配好之后先自检，再传
+python3 06_生成脚本/check_cos_setup.py --env-file D:/keys/cos.env
 
 # 资产登记（零依赖，先干跑）
 python3 06_生成脚本/assets_md5.py --root D:/鹏城属相局

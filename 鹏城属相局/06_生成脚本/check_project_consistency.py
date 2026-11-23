@@ -178,6 +178,12 @@ if man.exists():
 else:
     check('资产台账存在', False)
 
+# ---------- 10. 凭证忽略规则 ----------
+gi = ROOT.parent / '.gitignore'
+gi_txt = gi.read_text(encoding='utf-8') if gi.is_file() else ''
+check('凭证忽略规则', '.env' in gi_txt,
+      '仓库根 .gitignore 含 *.env' if '.env' in gi_txt else '仓库根 .gitignore 缺失或不含 .env（凭证文件有被误提交的风险）')
+
 # ---------- 输出 ----------
 fails = [r for r in results if not r[0]]
 if not QUIET:

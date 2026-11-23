@@ -1,0 +1,11 @@
+# 凭证：永不入库（脚本会扫 *.env / 密钥字面量，命中即判 FAIL）
+*.env
+.env
+cos.env
+
+# Python
+__pycache__/
+*.pyc
+
+# 上传/镜像中间产物
+*.part
