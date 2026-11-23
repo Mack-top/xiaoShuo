@@ -171,6 +171,10 @@ if man.exists():
     rows = list(csv.reader(open(man, encoding='utf-8-sig')))
     img = sum(int(r[4]) for r in rows[1:] if r[4].isdigit())
     check('资产台账', len(rows) - 1 == 19 and img == 504, f'{len(rows)-1} 组 / {img} 件')
+    # 脚本 assets_md5/upload_assets 会回填单元格，但不许增删行或列（否则人工维护的 19 组口径会被撑乱）
+    bad_cols = [r[0] for r in rows[1:] if len(r) != len(rows[0])]
+    check('资产台账列数', not bad_cols,
+          '19 行均为 %d 列' % len(rows[0]) if not bad_cols else f'列数异常：{", ".join(bad_cols[:5])}')
 else:
     check('资产台账存在', False)
 
