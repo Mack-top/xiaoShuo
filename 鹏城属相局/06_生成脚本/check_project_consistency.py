@@ -178,7 +178,47 @@ if man.exists():
 else:
     check('资产台账存在', False)
 
-# ---------- 10. 凭证忽略规则 ----------
+# ---------- 10. 设定层：索引覆盖 / 伏笔编号 / 过期口径 / 大纲对齐 ----------
+SET = ROOT / '01_设定文档'
+set_readme = SET / 'README.md'
+if set_readme.exists():
+    idx = read(set_readme)
+    missing_idx = [f.name for f in sorted(SET.glob('*.md')) if f.name != 'README.md' and f.name not in idx]
+    check('设定索引覆盖', not missing_idx,
+          f'{len(list(SET.glob("*.md"))) - 1} 份设定文档均已入索引' if not missing_idx
+          else f'索引里没有：{", ".join(missing_idx[:5])}')
+else:
+    check('设定索引存在', False, '缺 01_设定文档/README.md')
+
+pp = ROOT / '02_记忆库/PLOT_POINTS.md'
+if pp.exists():
+    nums = sorted({int(x) for x in re.findall(r'\|\s*F(\d{2})\s*\|', read(pp).replace('**', ''))})
+    ok_seq = nums == list(range(1, len(nums) + 1))
+    check('伏笔编号连续', ok_seq and len(nums) >= 18,
+          f'F01–F{len(nums):02d} 连续' if ok_seq else f'断号/重号：{[n for i, n in enumerate(nums) if n != i + 1][:5]}')
+
+master = read(ROOT / '01_设定文档/设定总纲.md')
+# §1.5 变更登记表会引用旧口径（「旧 → 新」），检查时剔除这一段，只看正文条款
+_m_head, _, _m_rest = master.partition('## 1.5 设定变更登记')
+master = _m_head + ('# 第二部分' + _m_rest.split('# 第二部分', 1)[1] if '# 第二部分' in _m_rest else '')
+stale = [t for t in ('陆父进入档案库最里层被冻结', '陆父入门被冻结', '一半带进门') if t in master]
+check('总纲无过期口径', not stale and '几天前' in master,
+      '时间线三处已按事件时间线改写' if not stale else f'仍含旧口径：{stale}')
+
+outline = read(ROOT / '01_设定文档/大纲.md')
+titles = re.findall(r'### 第 (\d+) 章[　 ]([^　\n]+)', outline)
+out_titles = {int(n): t for n, t in titles}
+ch_files = {}
+for fp in glob.glob(str(ROOT / '08_正文/第一卷_清零者归来/第*章_*.md')):
+    m = re.match(r'第(\d+)章_(.+)\.md$', os.path.basename(fp))
+    if m:
+        ch_files[int(m.group(1))] = m.group(2)
+mismatch = [f'第{n}章 {ch_files[n]} ≠ 大纲 {out_titles.get(n, "缺")}'
+            for n in sorted(ch_files) if out_titles.get(n) != ch_files[n]]
+check('大纲前 10 章对齐', not mismatch and len([n for n in ch_files if n <= 10]) == 10,
+      f'1–{len(ch_files)} 章标题与正文一致' if not mismatch else '; '.join(mismatch[:3]))
+
+# ---------- 11. 凭证忽略规则 ----------
 gi = ROOT.parent / '.gitignore'
 gi_txt = gi.read_text(encoding='utf-8') if gi.is_file() else ''
 check('凭证忽略规则', '.env' in gi_txt,
