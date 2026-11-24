@@ -271,6 +271,66 @@ for fp in sorted(glob.glob(str(ROOT / '08_正文/第一卷_清零者归来/第*�
 dups = [g for g, fs in seen.items() if len(fs) >= 3]
 check('跨章无重复桥段', not dups, f'{len(dups)} 条 12 字片段出现在 3 章以上' if dups else '0 条')
 
+# ---------- 10.8 写作流程：开工卡 / 伏笔超期 / 对话比 ----------
+map_txt = read(ROOT / '01_设定文档/双坐标映射_骨架与千章.md')
+pending = [ln for ln in map_txt.split('\n') if ln.startswith('|') and '⏳' in ln]
+if pending:
+    nxt = pending[0]
+    m_arc = re.search(r'弧(\d+)', nxt)
+    arc_no = int(m_arc.group(1)) if m_arc else 0
+    cards = glob.glob(str(ROOT / f'01_设定文档/弧级开工/弧{arc_no}_*.md'))
+    ok_card = bool(cards)
+    detail = f'弧{arc_no:02d} 开工卡已就位' if ok_card else f'缺 01_设定文档/弧级开工/弧{arc_no}_*.md'
+    if ok_card:
+        c = read(cards[0])
+        miss = [k for k in ('主案', '副线', '收', '埋') if f'**{k}' not in c and f'- {k}' not in c and f'{k}：' not in c]
+        ok_card = not miss
+        detail = f'弧{arc_no:02d} 四项齐全' if ok_card else f'弧{arc_no:02d} 开工卡缺：{miss}'
+    check('弧级开工卡', ok_card, detail)
+else:
+    check('弧级开工卡', True, '全部骨架章已落地，无待写弧')
+
+pp_txt = read(ROOT / '02_记忆库/PLOT_POINTS.md')
+LONG = {'F01', 'F02', 'F03', 'F07'}          # 长线伏笔，按回声机制不算超期
+STALE = 30                                     # 埋了 30 章还没回收 = 告警
+late = []
+scanned = 0
+for ln in pp_txt.split('\n'):
+    m_f = re.match(r'\|\s*\*{0,2}(F\d{2})\*{0,2}\s*\|', ln)
+    if not m_f:
+        continue
+    cells = [x.strip() for x in ln.strip().strip('|').split('|')]
+    if len(cells) < 6:
+        continue
+    fid, where, status = m_f.group(1), cells[2], cells[5]
+    nums = re.findall(r'\d+', where)
+    if not nums or fid in LONG:
+        continue
+    # 「已回收」但状态里带未指名/仍空 → 只算部分回收，仍受超期约束
+    partly_open = ('仍空' in status) or ('未指名' in status)
+    if '已回收' in status and not partly_open:
+        continue
+    scanned += 1
+    if len(chs) - int(nums[0]) > STALE:
+        late.append(f'{fid}（第{nums[0]}章埋，已{len(chs) - int(nums[0])}章未收）')
+check('伏笔不超期', not late,
+      f'扫描 {scanned} 条在途伏笔，无超期' if not late else '；'.join(late[:4]))
+
+DIALOG = {2: '旁观式观相章，全章无对话是设计'}
+bad_ratio = []
+for fp in sorted(glob.glob(str(ROOT / '08_正文/第一卷_清零者归来/第*章_*.md'))):
+    n = int(re.search(r'第(\d+)章', os.path.basename(fp)).group(1))
+    body = read(fp).split('> **本章埋线说明')[0].split('\n')
+    paras = [x.strip() for x in body[1:] if x.strip() and x.strip() != '---']
+    if not paras:
+        continue
+    ratio = sum(1 for x in paras if x.startswith('"')) / len(paras)
+    if n in DIALOG:
+        continue
+    if not (0.15 <= ratio <= 0.65):
+        bad_ratio.append(f'第{n}章 {ratio:.0%}')
+check('对话比在区间内', not bad_ratio, '各章 15%–65%' if not bad_ratio else '；'.join(bad_ratio))
+
 # ---------- 11. 凭证忽略规则 ----------
 gi = ROOT.parent / '.gitignore'
 gi_txt = gi.read_text(encoding='utf-8') if gi.is_file() else ''
