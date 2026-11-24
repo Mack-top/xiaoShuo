@@ -331,6 +331,12 @@ for fp in sorted(glob.glob(str(ROOT / '08_正文/第一卷_清零者归来/第*�
         bad_ratio.append(f'第{n}章 {ratio:.0%}')
 check('对话比在区间内', not bad_ratio, '各章 15%–65%' if not bad_ratio else '；'.join(bad_ratio))
 
+# ---------- 10.8b 章长基线（2026-11-23 新增：基线 2,500，重点/高潮章可上浮） ----------
+LO, HI = 2200, 4800
+bad_len = [f'第{n}章 {w}' for n, w in chs if not (LO <= w <= HI)]
+check('章长在基线区间', not bad_len,
+      f'{len(chs)} 章 {LO:,}–{HI:,} 字（基准 2,500）' if not bad_len else '；'.join(bad_len))
+
 # ---------- 11. 凭证忽略规则 ----------
 gi = ROOT.parent / '.gitignore'
 gi_txt = gi.read_text(encoding='utf-8') if gi.is_file() else ''
