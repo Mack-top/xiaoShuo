@@ -230,6 +230,15 @@ sec13 = master.split('## 1.3 世界观硬规则')[1].split('\n## ')[0]
 n_zo = len(re.findall(r'^\| \d+ \|', sec13, re.M))
 check('硬规则条数一致', n_sb == n_zo and n_sb >= 10, f'STORY_BIBLE {n_sb} 条 / 总纲 {n_zo} 条')
 
+# ---------- 10.6 骨架映射完整：26 行、章号 1–26 各一次 ----------
+mapf = ROOT / '01_设定文档/双坐标映射_骨架与千章.md'
+if mapf.exists():
+    rows = re.findall(r'^\| (\d+) \| [^|]+ \| 弧', read(mapf), re.M)
+    seq = [int(x) for x in rows]
+    check('骨架映射完整', seq == list(range(1, 27)), f'{len(seq)} 行 / 章号 1–26' )
+else:
+    check('骨架映射存在', False, '缺 01_设定文档/双坐标映射_骨架与千章.md')
+
 # ---------- 11. 凭证忽略规则 ----------
 gi = ROOT.parent / '.gitignore'
 gi_txt = gi.read_text(encoding='utf-8') if gi.is_file() else ''
