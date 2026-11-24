@@ -63,7 +63,9 @@ def chapter_words():
 
 chs = chapter_words()
 total = sum(w for _, w in chs)
-check('正文 10 章', len(chs) == 10, f'实测 {len(chs)} 章')
+nums_seq = [n for n, _ in chs]
+check('正文章节连续', len(chs) >= 10 and nums_seq == list(range(1, len(chs) + 1)),
+      f'{len(chs)} 章，编号连续')
 check('正文字数', total > 0, f'{total} 字（逐章 {" / ".join(str(w) for _, w in chs)}）')
 
 # ---------- 2. 阅读页：章数、字数、正文文本 ----------
@@ -79,8 +81,10 @@ else:
 
 # ---------- 3. README 的逐章与合计 ----------
 rm = read(ROOT / 'README.md')
-rm_nums = [int(x.replace(',', '')) for x in re.findall(r'（([\d,]+) 字）', rm)[:10]]
-check('README 逐章字数', rm_nums == [w for _, w in chs],
+rm_pairs = re.findall(r'第 (\d+) 章《[^》]+》（([\d,]+) 字）', rm)
+rm_nums = [int(w.replace(',', '')) for _, w in rm_pairs]
+rm_idx = [int(n) for n, _ in rm_pairs]
+check('README 逐章字数', rm_nums == [w for _, w in chs] and rm_idx == nums_seq,
       f'README {rm_nums} / 实际 {[w for _, w in chs]}')
 check('README 合计字数', f'{total:,}' in rm, f'README 应出现 {total:,}')
 
@@ -215,7 +219,7 @@ for fp in glob.glob(str(ROOT / '08_正文/第一卷_清零者归来/第*章_*.md
         ch_files[int(m.group(1))] = m.group(2)
 mismatch = [f'第{n}章 {ch_files[n]} ≠ 大纲 {out_titles.get(n, "缺")}'
             for n in sorted(ch_files) if out_titles.get(n) != ch_files[n]]
-check('大纲前 10 章对齐', not mismatch and len([n for n in ch_files if n <= 10]) == 10,
+check('大纲与正文对齐', not mismatch and len(ch_files) >= 10,
       f'1–{len(ch_files)} 章标题与正文一致' if not mismatch else '; '.join(mismatch[:3]))
 
 # ---------- 11. 凭证忽略规则 ----------
