@@ -7,7 +7,8 @@
 <style>
 :root{--bg:#faf8f4;--fg:#22201d;--mut:#8a8378;--line:#e3ddd2;
   --accent:#8a5a3b;--card:#fff;--hl:#ffe9a8;--shadow:0 6px 24px rgba(0,0,0,.10);
-  --reader-fs:17px;--reader-lh:1.9;--reader-pg:1.1em;--reader-w:760px;}
+  --reader-fs:17px;--reader-lh:1.9;--reader-pg:1.1em;--reader-w:760px;
+  --reader-font:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){--bg:#17150f;--fg:#ddd6c9;--mut:#8d8577;
     --line:#332f27;--accent:#d08a4f;--card:#1f1c16;--hl:#6a5320;
@@ -18,8 +19,13 @@
   --shadow:0 6px 24px rgba(0,0,0,.5);}
 *{box-sizing:border-box;}
 body{margin:0;background:var(--bg);color:var(--fg);
-  font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;
+  font-family:var(--reader-font);
   font-size:var(--reader-fs,17px);line-height:var(--reader-lh,1.9);}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.skip-link{position:fixed;left:8px;top:-60px;z-index:100;text-decoration:none;
+  font-size:14px;padding:8px 14px;border-radius:8px;
+  background:var(--accent);color:#fff;transition:top .15s;}
+.skip-link:focus{top:8px;}
 
 /* ---------- 顶部栏 ---------- */
 #toc{position:sticky;top:0;z-index:20;background:var(--bg);
@@ -141,10 +147,10 @@ body.nav-collapsed .nav-restore{display:block;}
 .set-row input[type=range]{flex:1;accent-color:var(--accent);}
 .set-row .val{width:4em;text-align:right;font-variant-numeric:tabular-nums;}
 .set-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap;}
-.set-actions button,.set-actions a{font-family:inherit;font-size:13px;cursor:pointer;
+.set-row button,.set-actions button,.set-actions a{font-family:inherit;font-size:13px;cursor:pointer;
   border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);
   padding:5px 12px;text-decoration:none;}
-.set-actions button:hover,.set-actions a:hover{border-color:var(--accent);color:var(--accent);}
+.set-row button:hover,.set-actions button:hover,.set-actions a:hover{border-color:var(--accent);color:var(--accent);}
 #setNotes{display:none;max-height:118px;overflow:auto;margin-top:8px;
   border-top:1px solid var(--line);padding-top:8px;font-size:13px;color:var(--mut);}
 #setNotes.show{display:block;}
@@ -291,8 +297,9 @@ body.focus-mode #focusExit{display:block;}
 </style>
 </head>
 <body id="top">
+<a class="skip-link" id="skipLink" href="#chapters">跳到正文</a>
 <div id="progress"></div>
-<nav id="toc"><button id="tocBtn" class="toc-btn">&#9776; 目录<span class="caret">&#9662;</span></button><span class="stat" id="statbar" title="全书字数 / 当前章 / 总章数">…</span><span class="stat" id="chLeft" title="按 400 字/分钟估算">本章剩约 … 分钟</span><span class="search-box"><input id="q" type="search" placeholder="搜索章节标题或正文…" autocomplete="off"><span id="qInfo" class="q-info"></span></span><div id="tools" title="左右滑动查看更多工具"><button id="setBtn" class="icon-btn" title="阅读设置">Aa</button><button id="readBtn" class="icon-btn" title="朗读（P）">&#9834;</button><button id="glossBtn" class="icon-btn" title="设定速查">词</button><button id="fsBtn" class="icon-btn" title="全屏沉浸">&#10530;</button><button id="focusBtn" class="icon-btn" title="沉浸模式（F）">&#9680;</button><button id="helpBtn" class="icon-btn" title="快捷键（?）">?</button><button id="downBtn" class="icon-btn" title="下载正文">&#8681;</button><button id="themeBtn" class="icon-btn" title="切换深浅色">&#9786;</button></div><button class="copy-all" onclick="copyAll()">复制全文</button><div id="chProgress"></div></nav>
+<nav id="toc" aria-label="顶部工具栏"><button id="tocBtn" class="toc-btn" aria-label="打开目录">&#9776; 目录<span class="caret">&#9662;</span></button><span class="stat" id="statbar" title="全书字数 / 当前章 / 总章数">…</span><span class="stat" id="chLeft" title="按 400 字/分钟估算">本章剩约 … 分钟</span><span class="search-box"><input id="q" type="search" placeholder="搜索章节标题或正文…" autocomplete="off" aria-label="搜索章节标题或正文"><span id="qInfo" class="q-info" aria-live="polite"></span></span><div id="tools" role="toolbar" aria-label="阅读工具，可左右滑动" title="左右滑动查看更多工具"><button id="setBtn" class="icon-btn" title="阅读设置" aria-label="阅读设置">Aa</button><button id="readBtn" class="icon-btn" title="朗读（P）" aria-label="朗读">&#9834;</button><button id="glossBtn" class="icon-btn" title="设定速查" aria-label="设定速查">词</button><button id="fsBtn" class="icon-btn" title="全屏沉浸" aria-label="全屏沉浸">&#10530;</button><button id="focusBtn" class="icon-btn" title="沉浸模式（F）" aria-label="沉浸模式">&#9680;</button><button id="helpBtn" class="icon-btn" title="快捷键（?）" aria-label="快捷键帮助">?</button><button id="downBtn" class="icon-btn" title="下载正文" aria-label="下载正文">&#8681;</button><button id="themeBtn" class="icon-btn" title="切换深浅色" aria-label="切换深浅色">&#9786;</button></div><button class="copy-all" onclick="copyAll()" aria-label="复制全文">复制全文</button><div id="chProgress"></div></nav>
 <div id="panel"><div class="grp-bar" id="grpBar"></div><div class="ch-list" id="chList"></div></div>
 <div id="settings">
   <div class="set-row"><label>字号</label><input type="range" id="set-fs" data-k="fs" min="14" max="24" step="1"><span class="val" data-val="fs">17px</span></div>
@@ -300,8 +307,9 @@ body.focus-mode #focusExit{display:block;}
   <div class="set-row"><label>段距</label><input type="range" id="set-pg" data-k="pg" min="0.4" max="2" step="0.1"><span class="val" data-val="pg">1.1em</span></div>
   <div class="set-row"><label>宽度</label><input type="range" id="set-w" data-k="w" min="600" max="1000" step="20"><span class="val" data-val="w">760px</span></div>
   <div class="set-row"><label>速度</label><input type="range" id="set-spd" data-k="spd" min="150" max="800" step="25"><span class="val" data-val="spd">400 字/分</span></div>
+  <div class="set-row"><label>字体</label><select id="set-font"><option value="song">宋体</option><option value="hei">黑体</option><option value="sys">系统无衬线</option></select><button id="presetDefault" type="button">默认</button><button id="presetCompact" type="button">紧凑</button><button id="presetLoose" type="button">宽松</button></div>
   <div class="set-row"><label>导出区间</label><input type="number" id="expLo" min="1" value="1"><span>至</span><input type="number" id="expHi" min="1" value="21"><select id="expVol"></select></div>
-  <div class="set-actions"><button id="setReset" type="button">恢复默认</button><button id="bookMd" type="button">下载正文 .md</button><button id="bookTxt" type="button">下载正文 .txt</button><button id="rangeCopy" type="button">复制区间</button><button id="rangeDown" type="button">下载区间 .md</button><button id="expCopy" type="button">复制笔记</button><button id="expDown" type="button">下载笔记 .md</button></div>
+  <div class="set-actions"><button id="setReset" type="button">恢复默认</button><button id="bookMd" type="button">下载正文 .md</button><button id="bookTxt" type="button">下载正文 .txt</button><button id="rangeCopy" type="button">复制区间</button><button id="rangeDown" type="button">下载区间 .md</button><button id="imaCopy" type="button">复制上传包</button><button id="imaDown" type="button">下载上传包</button><button id="expCopy" type="button">复制笔记</button><button id="expDown" type="button">下载笔记 .md</button><button id="dataExport" type="button">导出个人数据</button><button id="dataImport" type="button">导入个人数据</button><input type="file" id="dataFile" accept=".json,application/json" hidden></div>
   <div id="setStats"></div>
   <div id="setNotes"></div>
 </div>
@@ -325,9 +333,9 @@ body.focus-mode #focusExit{display:block;}
 <button id="focusExit" type="button">退出沉浸（Esc）</button>
 <div id="chapterNav" role="navigation" aria-label="章节导航"><button id="prevBtn" class="nav-btn" type="button" title="上一章（←）">&larr; 上一章</button><button id="navMid" class="nav-mid" type="button" title="打开目录">…</button><button id="nextBtn" class="nav-btn" type="button" title="下一章（→）">下一章 &rarr;</button><button id="navToggle" class="nav-toggle" type="button" title="收起导航条（N）" aria-label="收起导航条" aria-expanded="true">&#9662;</button></div>
 <button id="navRestore" class="nav-restore" type="button" title="展开导航条（N）">&#9650; 章节导航</button>
-<div class="wrap">
+<div class="wrap" id="chapters">
 <!--SECTIONS--></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>var GROUPS=[{"name": "第一卷·清零者归来", "lo": 1, "hi": 100},{"name": "第二卷·十二面具", "lo": 101, "hi": 200},{"name": "第三卷·人设反噬", "lo": 201, "hi": 300},{"name": "第四卷·纵横清辉", "lo": 301, "hi": 400},{"name": "第五卷·古尊棋局", "lo": 401, "hi": 500},{"name": "第六卷·清零档案", "lo": 501, "hi": 600},{"name": "第七卷·十二帝号", "lo": 601, "hi": 700},{"name": "第八卷·晋封之祸", "lo": 701, "hi": 800},{"name": "第九卷·属相末日", "lo": 801, "hi": 900},{"name": "第十卷·无相归真", "lo": 901, "hi": 1000}];var AUTO_COLLAPSE=200;</script>
 <script>
 
@@ -457,9 +465,18 @@ function snippet(txt,q){
   var pre=(a>0?'…':''), suf=(b<txt.length?'…':'');
   return esc(txt.slice(a,i))+'<em>'+esc(txt.slice(i,i+q.length))+'</em>'+esc(txt.slice(i+q.length,b))+suf;
 }
+var searchToken=0, SEARCH_CHUNK=12, MAX_SEARCH_ITEMS=200;
+function searchItems(c,q,inT,inB,n){
+  return '<a class="item" data-n="'+c.n+'"><span class="it-top">'+
+    '<span class="it-n">第'+c.cn+'章'+bmFlag(c.n)+'</span>'+
+    '<span class="it-t">'+(inT?esc(c.t).split(esc(q)).join('<em>'+esc(q)+'</em>'):esc(c.t))+'</span>'+
+    '<span class="it-w">'+(n?n+' 处':'标题')+'</span></span>'+
+    (inB?'<span class="snip">'+snippet(c.txt,q)+'</span>':'')+'</a>';
+}
 function render(){
   var list=document.getElementById('chList'), q=curQ.trim(), htmlStr='', hits=0, total=0;
   if(!q){
+    searchToken++;
     var items=CH.filter(function(c){
       return curGrp===null || (c.n>=curGrp.lo && c.n<=curGrp.hi);});
     // 组内科数偏多时，每 SUB_SIZE 章插一个吸顶小分节，避免一条长列表
@@ -485,25 +502,37 @@ function render(){
     bindItems('');
     return;
   }
-  for(var j=0;j<CH.length;j++){
-    var c2=CH[j];
-    var inT=c2.t.indexOf(q)>=0, inB=c2.txt.indexOf(q)>=0;
-    if(!inT && !inB) continue;
-    hits++;
-    var n=0,pos=0; while((pos=c2.txt.indexOf(q,pos))>=0){n++;pos+=q.length;}
-    total+=n;
-    var tip=inB?snippet(c2.txt,q):esc(c2.txt.slice(0,42))+'…';
-    htmlStr+='<a class="item" data-n="'+c2.n+'"><span class="it-top">'+
-      '<span class="it-n">第'+c2.cn+'章'+bmFlag(c2.n)+'</span>'+
-      '<span class="it-t">'+(inT?esc(c2.t).split(esc(q)).join('<em>'+esc(q)+'</em>'):esc(c2.t))+'</span>'+
-      '<span class="it-w">'+(n?n+' 处':'标题')+'</span></span>'+
-      (inB?'<span class="snip">'+tip+'</span>':'')+'</a>';
+  // 大书兜底：分帧扫描，输入不阻塞；结果列表限量渲染
+  var token=++searchToken, i=0;
+  list.innerHTML='<div class="empty">搜索中…</div>';
+  document.getElementById('qInfo').textContent='搜索中';
+  function step(){
+    if(token!==searchToken) return;
+    var end=Math.min(CH.length,i+SEARCH_CHUNK);
+    for(;i<end;i++){
+      var c2=CH[i];
+      var inT=c2.t.indexOf(q)>=0, inB=c2.txt.indexOf(q)>=0;
+      if(!inT&&!inB) continue;
+      hits++;
+      var n=0,pos=0;
+      while(n<999&&(pos=c2.txt.indexOf(q,pos))>=0){n++;pos+=q.length;}
+      total+=n;
+      if(hits<=MAX_SEARCH_ITEMS) htmlStr+=searchItems(c2,q,inT,inB,n);
+    }
+    if(i<CH.length){ setTimeout(step,0); return; }
+    finish();
   }
-  if(!hits) htmlStr='<div class="empty">没有找到「'+esc(q)+'」</div>';
-  list.innerHTML=htmlStr;
-  document.getElementById('qInfo').textContent=
-    hits?(hits+' 章'+(total?' / '+total+' 处':'')):'0';
-  bindItems(q);
+  function finish(){
+    if(token!==searchToken) return;
+    if(!hits) htmlStr='<div class="empty">没有找到「'+esc(q)+'」</div>';
+    else if(hits>MAX_SEARCH_ITEMS)
+      htmlStr+='<div class="empty">仅显示前 '+MAX_SEARCH_ITEMS+' 章，共 '+hits+' 章命中</div>';
+    list.innerHTML=htmlStr;
+    document.getElementById('qInfo').textContent=
+      hits?(hits+' 章'+(total?' / '+total+' 处':'')):'0';
+    bindItems(q);
+  }
+  setTimeout(step,0);
 }
 function bindItems(q){
   var its=document.querySelectorAll('#chList .item');
@@ -740,10 +769,13 @@ function autoResume(){
 }
 
 /* ---------- 阅读设置 ---------- */
-var DEF_SET={fs:17,lh:1.9,pg:1.1,w:760,spd:400};
+var DEF_SET={fs:17,lh:1.9,pg:1.1,w:760,spd:400,font:'song'};
+var READ_FONTS={song:'"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif',
+  hei:'"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif',
+  sys:'system-ui,-apple-system,"Segoe UI",sans-serif'};
 function curSettings(){
   var s=loadJSON('nj_settings',{}), o={};
-  for(var k in DEF_SET) o[k]=(typeof s[k]==='number')?s[k]:DEF_SET[k];
+  for(var k in DEF_SET) o[k]=(typeof s[k]===typeof DEF_SET[k])?s[k]:DEF_SET[k];
   return o;
 }
 function applySettings(s){
@@ -753,6 +785,9 @@ function applySettings(s){
   r.setProperty('--reader-lh',String(s.lh));
   r.setProperty('--reader-pg',s.pg+'em');
   r.setProperty('--reader-w',s.w+'px');
+  r.setProperty('--reader-font',READ_FONTS[s.font]||READ_FONTS.song);
+  var fe=document.getElementById('set-font');
+  if(fe) fe.value=s.font||'song';
   var vs={fs:s.fs+'px',lh:String(s.lh),pg:Number(s.pg).toFixed(1)+'em',w:s.w+'px',spd:s.spd+' 字/分'};
   var labs=document.querySelectorAll('#settings [data-val]');
   for(var i=0;i<labs.length;i++) labs[i].textContent=vs[labs[i].getAttribute('data-val')];
@@ -760,6 +795,14 @@ function applySettings(s){
   for(var j=0;j<ins.length;j++) ins[j].value=s[ins[j].getAttribute('data-k')];
   saveJSON('nj_settings',s);
   updateChapterProgress();
+}
+function applyPreset(name){
+  var s=curSettings();
+  if(name==='compact'){ s.fs=15; s.lh=1.65; s.pg=0.7; s.w=820; }
+  else if(name==='loose'){ s.fs=19; s.lh=2.2; s.pg=1.5; s.w=700; }
+  else{ s={}; for(var k in DEF_SET) s[k]=DEF_SET[k]; }
+  applySettings(s);
+  toast('已切换版式');
 }
 function openSettings(){
   var t=document.getElementById('toc').getBoundingClientRect();
@@ -813,12 +856,45 @@ function toggleBm(n){
   toast(i<0?('第'+n+'章已加书签'):('第'+n+'章书签已取消'));
 }
 function markList(){ return loadJSON('nj_marks',[]); }
+function pointAt(p,offset){
+  var w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT,null,false), off=0;
+  while(w.nextNode()){
+    var nd=w.currentNode, len=nd.nodeValue.length;
+    if(offset<=off+len) return [nd,Math.max(0,offset-off)];
+    off+=len;
+  }
+  var last=p.lastChild;
+  return [last,last&&last.nodeType===3?last.nodeValue.length:0];
+}
+function wrapExact(m,cls){
+  var body=document.getElementById('body-'+m.n);
+  if(!body||typeof m.p!=='number') return null;
+  var p=body.children[m.p];
+  if(!p||p.tagName!=='P'||typeof m.start!=='number'||typeof m.len!=='number'||m.len<=0) return null;
+  var a=pointAt(p,m.start), b=pointAt(p,m.start+m.len), r=document.createRange();
+  try{ r.setStart(a[0],a[1]); r.setEnd(b[0],b[1]); }catch(e){ return null; }
+  var mk=document.createElement('mark');
+  mk.className=cls;
+  if(m.id) mk.setAttribute('data-mid',m.id);
+  try{ r.surroundContents(mk); }
+  catch(e){ try{ mk.appendChild(r.extractContents()); r.insertNode(mk); }catch(e2){ return null; } }
+  return mk;
+}
 function restoreMarks(){
   var a=markList();
   for(var i=0;i<a.length;i++){
-    var b=document.getElementById('body-'+a[i].n);
-    if(b) markIn(b,a[i].text,'user-hl');
+    var m=a[i];
+    if(typeof m.p==='number'){ wrapExact(m,'user-hl'); continue; }
+    var b=document.getElementById('body-'+m.n);
+    if(b) markIn(b,m.text,'user-hl');
   }
+}
+function jumpMark(n,id){
+  goTo(n);
+  setTimeout(function(){
+    var mk=id?document.querySelector('mark[data-mid="'+id+'"]'):null;
+    if(mk) mk.scrollIntoView({behavior:'smooth',block:'center'});
+  },220);
 }
 function renderNotes(){
   var box=document.getElementById('setNotes'), a=markList();
@@ -826,7 +902,7 @@ function renderNotes(){
   var h='';
   for(var i=0;i<a.length;i++){
     var m=a[i], q=m.text.slice(0,40);
-    h+='<div onclick="goTo('+m.n+')">第'+m.n+'章 · '+esc(q)+
+    h+='<div onclick="jumpMark('+m.n+','+(m.id||0)+')">第'+m.n+'章 · '+esc(q)+
        (m.note?' — '+esc(m.note.slice(0,30)):'')+'</div>';
   }
   box.innerHTML=h;
@@ -861,39 +937,55 @@ function exportNotes(mode){
   setTimeout(function(){URL.revokeObjectURL(u);},1000);
   toast('笔记已下载');
 }
-var selText='', selCh=null;
+var selInfo=null;
 function hideSelTools(){ document.getElementById('selTools').classList.remove('show'); }
+function selectionInfo(){
+  var s=window.getSelection();
+  if(!s||s.isCollapsed) return null;
+  var raw=s.toString(), txt=raw.trim();
+  if(!txt||txt.length>200) return null;
+  var r=s.getRangeAt(0), nd=r.startContainer;
+  var el=nd&&nd.nodeType===3?nd.parentNode:nd;
+  var p=el&&el.closest?el.closest('.ch-body p'):null;
+  if(!p||!p.closest) return null;
+  var sec=p.closest('.chapter');
+  if(!sec) return null;
+  var w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT,null,false), off=0, start=-1;
+  while(w.nextNode()){
+    var t=w.currentNode;
+    if(t===r.startContainer){ start=off+r.startOffset; break; }
+    off+=t.nodeValue.length;
+  }
+  if(start<0) start=off;
+  start+=Math.max(0,raw.indexOf(txt));
+  return {n:parseInt(sec.id.replace('chapter-',''),10),
+          p:[].indexOf.call(p.parentNode.children,p),
+          start:start,len:txt.length,text:txt};
+}
 function checkSelection(){
   var s=window.getSelection();
-  if(!s||s.isCollapsed){ hideSelTools(); return; }
-  var txt=s.toString().trim();
-  if(!txt||txt.length>200){ hideSelTools(); return; }
-  var nd=s.anchorNode, el=nd&&nd.nodeType===3?nd.parentNode:nd;
-  var sec=el&&el.closest?el.closest('.chapter'):null;
-  if(!sec){ hideSelTools(); return; }
-  selCh=parseInt(sec.id.replace('chapter-',''),10);
-  selText=txt;
+  selInfo=selectionInfo();
+  if(!selInfo||!s||s.isCollapsed){ hideSelTools(); return; }
   var r=s.getRangeAt(0).getBoundingClientRect();
   var t=document.getElementById('selTools');
   t.style.left=Math.max(8,Math.min(window.innerWidth-150,r.left+r.width/2-75))+'px';
   t.style.top=Math.max(64,r.top-44)+'px';
   t.classList.add('show');
 }
-function addHighlight(){
-  if(!selText||!selCh) return;
-  var a=markList();
-  a.push({n:selCh,text:selText,note:''});
-  saveJSON('nj_marks',a);
-  var b=document.getElementById('body-'+selCh);
-  if(b) markIn(b,selText,'user-hl');
+function addMark(note){
+  if(!selInfo) return;
+  var a=markList(), m={id:Date.now(),n:selInfo.n,p:selInfo.p,start:selInfo.start,
+    len:selInfo.len,text:selInfo.text,note:note||''};
+  a.push(m); saveJSON('nj_marks',a);
+  wrapExact(m,'user-hl');
   if(window.getSelection) window.getSelection().removeAllRanges();
-  hideSelTools(); toast('已划线');
+  hideSelTools(); renderNotes();
+  toast(note?'笔记已保存':'已划线');
 }
+function addHighlight(){ addMark(''); }
 function openNote(){
-  if(!selText||!selCh) return;
+  if(!selInfo) return;
   var box=document.getElementById('noteBox'), t=document.getElementById('selTools');
-  box.setAttribute('data-n',selCh);
-  box.setAttribute('data-text',selText);
   document.getElementById('noteText').value='';
   box.style.left=Math.max(12,Math.min(window.innerWidth-372,parseInt(t.style.left,10)||12))+'px';
   box.style.top=(Math.min(window.innerHeight-160,(parseInt(t.style.top,10)||80)+44))+'px';
@@ -903,15 +995,8 @@ function saveNote(){
   var box=document.getElementById('noteBox');
   var v=document.getElementById('noteText').value.trim();
   if(!v){ toast('先写点笔记'); return; }
-  var n=parseInt(box.getAttribute('data-n'),10), txt=box.getAttribute('data-text');
-  var a=markList();
-  a.push({n:n,text:txt,note:v});
-  saveJSON('nj_marks',a);
-  var b=document.getElementById('body-'+n);
-  if(b) markIn(b,txt,'user-hl');
   box.classList.remove('show');
-  if(window.getSelection) window.getSelection().removeAllRanges();
-  renderNotes(); toast('笔记已保存');
+  addMark(v);
 }
 
 /* ---------- 沉浸模式 / 快捷键 ---------- */
@@ -1060,6 +1145,69 @@ function exportRange(mode){
   }
 }
 
+/* ---------- ima 上传包 ---------- */
+function imaChunk(){
+  var last=CH.length?CH[CH.length-1].n:0;
+  var lo=Math.floor(((curN||1)-1)/10)*10+1;
+  var hi=Math.min(lo+9,last);
+  return [lo,hi];
+}
+function imaPackage(){
+  var b=imaChunk(), lo=b[0], hi=b[1], words=0, lines=[
+    '# 《鹏城属相局》ima 上传包 · 第'+lo+'-'+hi+'章','',
+    '> 目标库：AI 小说；建议归入「清零客」；章节数：'+(hi-lo+1),''];
+  for(var i=0;i<CH.length;i++){
+    var c=CH[i];
+    if(c.n<lo||c.n>hi) continue;
+    words+=c.w;
+    var body=document.getElementById('body-'+c.n);
+    lines.push('## 第'+c.cn+'章 · '+c.t,'',body?body.innerText.trim():'','');
+  }
+  lines.push('---','','合计约 '+fmtNum(words)+' 字。');
+  return {name:'ima上传_第'+lo+'-'+hi+'章.md',text:lines.join('\n'),lo:lo,hi:hi};
+}
+function exportIma(mode){
+  var p=imaPackage();
+  if(mode==='copy') put(p.text,'第'+p.lo+'-'+p.hi+'章上传包已复制');
+  else{
+    downloadFile(p.name,p.text,'text/markdown;charset=utf-8');
+    toast('上传包已下载');
+  }
+}
+
+/* ---------- 个人数据导入导出 ---------- */
+var DATA_KEYS=['nj_settings','nj_bookmarks','nj_marks','nj_stats','nj_progress',
+  'nj_navcollapsed','nj_tts','nj_theme'];
+function exportData(){
+  var o={};
+  for(var i=0;i<DATA_KEYS.length;i++){
+    var v=localStorage.getItem(DATA_KEYS[i]);
+    if(v!==null) o[DATA_KEYS[i]]=v;
+  }
+  o.__exportedAt=new Date().toISOString();
+  downloadFile('鹏城属相局_阅读数据.json',JSON.stringify(o,null,2),'application/json');
+  toast('个人数据已导出');
+}
+function importData(file){
+  if(!file) return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var o=JSON.parse(r.result), n=0;
+      for(var i=0;i<DATA_KEYS.length;i++){
+        if(typeof o[DATA_KEYS[i]]==='string'){
+          localStorage.setItem(DATA_KEYS[i],o[DATA_KEYS[i]]); n++;
+        }
+      }
+      if(!n) throw new Error('no keys');
+      toast('已导入 '+n+' 项，即将刷新');
+      setTimeout(function(){location.reload();},700);
+    }catch(e){ toast('文件格式不对，导入失败'); }
+  };
+  r.onerror=function(){ toast('文件读取失败'); };
+  r.readAsText(file);
+}
+
 /* ---------- 全屏与手势翻章 ---------- */
 function toggleFullscreen(){
   if(document.fullscreenElement){
@@ -1183,6 +1331,17 @@ document.addEventListener('DOMContentLoaded',function(){
       };
     })(ranges[ri]);
   }
+  document.getElementById('set-font').onchange=function(){
+    var s=curSettings(); s.font=this.value; applySettings(s);
+  };
+  document.getElementById('presetDefault').onclick=function(){applyPreset('default');};
+  document.getElementById('presetCompact').onclick=function(){applyPreset('compact');};
+  document.getElementById('presetLoose').onclick=function(){applyPreset('loose');};
+  document.getElementById('imaCopy').onclick=function(){exportIma('copy');};
+  document.getElementById('imaDown').onclick=function(){exportIma('down');};
+  document.getElementById('dataExport').onclick=exportData;
+  document.getElementById('dataImport').onclick=function(){document.getElementById('dataFile').click();};
+  document.getElementById('dataFile').onchange=function(){importData(this.files[0]);this.value='';};
   var qi=document.getElementById('q');
   var deb=null;
   qi.oninput=function(){
