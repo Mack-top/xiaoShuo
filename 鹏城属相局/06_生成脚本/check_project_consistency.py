@@ -222,6 +222,14 @@ mismatch = [f'第{n}章 {ch_files[n]} ≠ 大纲 {out_titles.get(n, "缺")}'
 check('大纲与正文对齐', not mismatch and len(ch_files) >= 10,
       f'1–{len(ch_files)} 章标题与正文一致' if not mismatch else '; '.join(mismatch[:3]))
 
+# ---------- 10.5 硬规则条数：STORY_BIBLE ↔ 总纲 §1.3 ----------
+sb = read(ROOT / '02_记忆库/STORY_BIBLE.md')
+sec4 = sb.split('## 四、世界观硬规则')[1].split('\n## ')[0]
+n_sb = len([ln for ln in sec4.split('\n') if ln.startswith('- ')])
+sec13 = master.split('## 1.3 世界观硬规则')[1].split('\n## ')[0]
+n_zo = len(re.findall(r'^\| \d+ \|', sec13, re.M))
+check('硬规则条数一致', n_sb == n_zo and n_sb >= 10, f'STORY_BIBLE {n_sb} 条 / 总纲 {n_zo} 条')
+
 # ---------- 11. 凭证忽略规则 ----------
 gi = ROOT.parent / '.gitignore'
 gi_txt = gi.read_text(encoding='utf-8') if gi.is_file() else ''
