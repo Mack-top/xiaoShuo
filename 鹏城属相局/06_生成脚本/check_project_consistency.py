@@ -239,6 +239,38 @@ if mapf.exists():
 else:
     check('骨架映射存在', False, '缺 01_设定文档/双坐标映射_骨架与千章.md')
 
+# ---------- 10.7 写作规则（文风四查，来自 09/11 的写作规则） ----------
+TIME_WORDS = re.compile(r'(凌晨|清晨|早上|上午|中午|下午|傍晚|晚上|夜里|当晚|次日|第二天|第三天|三天后|一周后|一个月后|几小时后|[一二三四五六七八九十\d]+点整?)')
+first_paras = []
+for fp in sorted(glob.glob(str(ROOT / '08_正文/第一卷_清零者归来/第*章_*.md'))):
+    body = read(fp).split('> **本章埋线说明')[0].split('\n')
+    paras = [x.strip() for x in body[1:] if x.strip() and x.strip() != '---']
+    n = int(re.search(r'第(\d+)章', os.path.basename(fp)).group(1))
+    if paras:
+        first_paras.append((n, paras[0]))
+bad_open = [f'第{n}章「{t[:18]}」' for n, t in first_paras if n != 1 and TIME_WORDS.search(t)]
+check('开头无时间路标', not bad_open,
+      f'{len(first_paras)} 章首句均无时间状语（第 1 章按规则豁免）' if not bad_open else '；'.join(bad_open[:3]))
+
+body_all = ''.join(read(fp).split('> **本章埋线说明')[0] for fp in glob.glob(str(ROOT / '08_正文/第一卷_清零者归来/第*章_*.md')))
+n_cn_quote = len(re.findall(r'[“”]', body_all))
+check('正文无中文引号', n_cn_quote == 0, f'{n_cn_quote} 处（正文统一 ASCII 双引号）')
+
+AI_WORDS = re.compile(r'(首先|其次|综上所述|就在这时|总而言之|值得注意的是|一言以蔽之)')
+hits = AI_WORDS.findall(body_all)
+check('正文无 AI 连接词', not hits, f'{len(hits)} 处' if hits else '0 处（去 AI 味第 2 条）')
+
+def _grams(t, k=12):
+    t = re.sub(r'[\s"”]', '', t)
+    return {t[i:i + k] for i in range(len(t) - k)}
+seen = {}
+for fp in sorted(glob.glob(str(ROOT / '08_正文/第一卷_清零者归来/第*章_*.md'))):
+    fn = os.path.basename(fp)
+    for g in _grams(read(fp).split('> **本章埋线说明')[0]):
+        seen.setdefault(g, set()).add(fn)
+dups = [g for g, fs in seen.items() if len(fs) >= 3]
+check('跨章无重复桥段', not dups, f'{len(dups)} 条 12 字片段出现在 3 章以上' if dups else '0 条')
+
 # ---------- 11. 凭证忽略规则 ----------
 gi = ROOT.parent / '.gitignore'
 gi_txt = gi.read_text(encoding='utf-8') if gi.is_file() else ''
