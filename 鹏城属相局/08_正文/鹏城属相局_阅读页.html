@@ -309,13 +309,14 @@ body.focus-mode #focusExit{display:block;}
   <div class="set-row"><label>速度</label><input type="range" id="set-spd" data-k="spd" min="150" max="800" step="25"><span class="val" data-val="spd">400 字/分</span></div>
   <div class="set-row"><label>字体</label><select id="set-font"><option value="song">宋体</option><option value="hei">黑体</option><option value="sys">系统无衬线</option></select><button id="presetDefault" type="button">默认</button><button id="presetCompact" type="button">紧凑</button><button id="presetLoose" type="button">宽松</button></div>
   <div class="set-row"><label>导出区间</label><input type="number" id="expLo" min="1" value="1"><span>至</span><input type="number" id="expHi" min="1" value="21"><select id="expVol"></select></div>
+  <div class="set-row"><label>平台版</label><select id="platSel"><option value="fanqie">番茄</option><option value="qidian">起点</option></select><button id="platCopy" type="button">复制平台版</button><button id="platDown" type="button">下载平台版</button></div>
   <div class="set-actions"><button id="setReset" type="button">恢复默认</button><button id="bookMd" type="button">下载正文 .md</button><button id="bookTxt" type="button">下载正文 .txt</button><button id="rangeCopy" type="button">复制区间</button><button id="rangeDown" type="button">下载区间 .md</button><button id="imaCopy" type="button">复制上传包</button><button id="imaDown" type="button">下载上传包</button><button id="expCopy" type="button">复制笔记</button><button id="expDown" type="button">下载笔记 .md</button><button id="dataExport" type="button">导出个人数据</button><button id="dataImport" type="button">导入个人数据</button><input type="file" id="dataFile" accept=".json,application/json" hidden></div>
   <div id="setStats"></div>
   <div id="setNotes"></div>
 </div>
 <div id="selTools"><button id="selHl" type="button">划线</button><button id="selNote" type="button">记笔记</button></div>
 <div id="noteBox"><textarea id="noteText" placeholder="写下你的想法…"></textarea><div class="nb-actions"><button id="nbCancel" type="button">取消</button><button id="nbSave" type="button">保存</button></div></div>
-<div id="ttsBar"><span class="tts-tag" id="ttsTag">朗读</span><button id="ttsPlay" type="button">播放</button><button id="ttsStop" type="button">停止</button><label>语速 <input type="range" id="ttsRate" min="0.6" max="1.8" step="0.1" value="1"></label><select id="ttsVoice" title="音色"></select><label><input type="checkbox" id="ttsAuto" checked> 自动下一章</label></div>
+<div id="ttsBar"><span class="tts-tag" id="ttsTag">朗读</span><button id="ttsPlay" type="button">播放</button><button id="ttsStop" type="button">停止</button><label title="默认跟随阅读速度，手动调整后固定">语速 <input type="range" id="ttsRate" min="0.6" max="1.8" step="0.1" value="1" aria-label="朗读语速"></label><select id="ttsVoice" title="音色"></select><label><input type="checkbox" id="ttsAuto" checked> 自动下一章</label></div>
 <div id="glossMask"></div>
 <div id="glossary"><div class="gl-hd"><b>设定速查</b><button id="glossClose" type="button">关闭</button></div><input id="glossQ" type="search" placeholder="搜索术语…" autocomplete="off"><div id="glossList"></div></div>
 <div id="help"><div class="help-card"><h3>快捷键</h3><dl>
@@ -885,6 +886,7 @@ function curSettings(){
 }
 function applySettings(s){
   readSpeed=s.spd;
+  syncTtsRate();
   var r=document.documentElement.style;
   r.setProperty('--reader-fs',s.fs+'px');
   r.setProperty('--reader-lh',String(s.lh));
@@ -1113,7 +1115,12 @@ function toggleFocus(){ setFocus(!document.body.classList.contains('focus-mode')
 function toggleHelp(){ document.getElementById('help').classList.toggle('show'); }
 
 /* ---------- 朗读 ---------- */
-var ttsState='idle', ttsQueue=[], ttsIdx=0, ttsCh=null, ttsAdvancing=false;
+var ttsState='idle', ttsQueue=[], ttsIdx=0, ttsCh=null, ttsAdvancing=false, ttsRateManual=false;
+function syncTtsRate(){
+  if(ttsRateManual) return;
+  var el=document.getElementById('ttsRate');
+  if(el) el.value=Math.min(1.8,Math.max(0.6,readSpeed/400)).toFixed(1);
+}
 function ttsVoiceList(){
   if(!window.speechSynthesis||!speechSynthesis.getVoices) return [];
   return [].filter.call(speechSynthesis.getVoices(),function(v){return /zh|cmn/i.test(v.lang);});
@@ -1250,6 +1257,26 @@ function exportRange(mode){
   }
 }
 
+/* ---------- 平台发布格式 ---------- */
+function platformText(kind){
+  var lines=[];
+  for(var i=0;i<CH.length;i++){
+    var c=CH[i], body=document.getElementById('body-'+c.n);
+    var title=(kind==='qidian'?('第'+c.cn+'章'):('第'+c.n+'章'))+
+      (c.t?' '+c.t:'');
+    lines.push(title,'',body?body.innerText.trim():'','');
+    if(kind==='qidian'&&i<CH.length-1) lines.push('（本章完）','');
+  }
+  return lines.join('\n').replace(/\n{3,}/g,'\n\n').trim()+'\n';
+}
+function exportPlatform(mode){
+  var kind=document.getElementById('platSel').value;
+  var txt=platformText(kind);
+  var name='鹏城属相局_'+(kind==='qidian'?'起点版':'番茄版')+'.txt';
+  if(mode==='copy') put(txt,'平台版已复制');
+  else{ downloadFile(name,txt,'text/plain;charset=utf-8'); toast('平台版已下载'); }
+}
+
 /* ---------- ima 上传包 ---------- */
 function imaChunk(){
   var last=CH.length?CH[CH.length-1].n:0;
@@ -1335,8 +1362,10 @@ document.addEventListener('DOMContentLoaded',function(){
   wrapTerms();
   fillVoices();
   var ts=loadJSON('nj_tts',{});
+  ttsRateManual=!!ts.manual;
   if(ts.rate) document.getElementById('ttsRate').value=ts.rate;
   if(typeof ts.auto==='boolean') document.getElementById('ttsAuto').checked=ts.auto;
+  syncTtsRate();
   autoResume();
   try{
     var sv=localStorage.getItem('nj_theme');
@@ -1400,21 +1429,24 @@ document.addEventListener('DOMContentLoaded',function(){
   document.getElementById('bookTxt').onclick=function(){downloadBook('txt');};
   document.getElementById('rangeCopy').onclick=function(){exportRange('copy');};
   document.getElementById('rangeDown').onclick=function(){exportRange('down');};
+  document.getElementById('platCopy').onclick=function(){exportPlatform('copy');};
+  document.getElementById('platDown').onclick=function(){exportPlatform('down');};
   document.getElementById('readBtn').onclick=toggleTTS;
   document.getElementById('ttsPlay').onclick=toggleTTS;
   document.getElementById('ttsStop').onclick=stopTTS;
   document.getElementById('ttsRate').oninput=function(){
-    saveJSON('nj_tts',{rate:parseFloat(this.value),
+    ttsRateManual=true;
+    saveJSON('nj_tts',{rate:parseFloat(this.value),manual:true,
       auto:document.getElementById('ttsAuto').checked,
       voice:document.getElementById('ttsVoice').value});
   };
   document.getElementById('ttsAuto').onchange=function(){
     saveJSON('nj_tts',{rate:parseFloat(document.getElementById('ttsRate').value),
-      auto:this.checked,voice:document.getElementById('ttsVoice').value});
+      manual:ttsRateManual,auto:this.checked,voice:document.getElementById('ttsVoice').value});
   };
   document.getElementById('ttsVoice').onchange=function(){
     saveJSON('nj_tts',{rate:parseFloat(document.getElementById('ttsRate').value),
-      auto:document.getElementById('ttsAuto').checked,voice:this.value});
+      manual:ttsRateManual,auto:document.getElementById('ttsAuto').checked,voice:this.value});
   };
   if(window.speechSynthesis&&speechSynthesis.addEventListener)
     speechSynthesis.addEventListener('voiceschanged',fillVoices);
