@@ -48,9 +48,12 @@ with tempfile.TemporaryDirectory() as td:
               f'仓库 {len(a)} B / 重新生成 {len(b)} B')
 
         h = a.decode('utf-8')
-        bodies = re.findall(r'<div class="ch-body" id="body-\d+">(.*?)</div>', h, re.S)
-        n_md = len(list(SRC.glob('第*章_*.md')))
-        check('正文章数与 md 一致', len(bodies) == n_md, f'页面 {len(bodies)} 章 / 正文 {n_md} 章')
+        body_ids = [int(n) for n in re.findall(r'<div class="ch-body" id="body-(\d+)">', h)]
+        source_ids = sorted(int(m.group(1)) for fp in SRC.glob('第*章_*.md')
+                            if (m := re.match(r'第(\d+)章_', fp.name)))
+        check('正文与章节文件齐全', bool(source_ids) and
+              source_ids == list(range(1, len(source_ids) + 1)) and body_ids == source_ids,
+              f'阅读页 {len(body_ids)} 章 / 正文 {len(source_ids)} 章')
 
         markers = {
             '底部导航': 'id="chapterNav"',
