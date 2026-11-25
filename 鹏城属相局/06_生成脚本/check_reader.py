@@ -49,7 +49,8 @@ with tempfile.TemporaryDirectory() as td:
 
         h = a.decode('utf-8')
         bodies = re.findall(r'<div class="ch-body" id="body-\d+">(.*?)</div>', h, re.S)
-        check('正文 21 章齐全', len(bodies) == 21, f'{len(bodies)} 章')
+        n_md = len(list(SRC.glob('第*章_*.md')))
+        check('正文章数与 md 一致', len(bodies) == n_md, f'页面 {len(bodies)} 章 / 正文 {n_md} 章')
 
         markers = {
             '底部导航': 'id="chapterNav"',
