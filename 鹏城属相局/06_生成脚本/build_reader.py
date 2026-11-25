@@ -87,9 +87,12 @@ for i, c in enumerate(chapters):
     nav.append('<a href="#top">回到顶部</a>')
     secs.append(
         f'<section class="chapter" id="chapter-{n}">\n'
-        f'  <div class="ch-head"><h2 data-cn="{cn_num(n)}" data-t="{html.escape(c["name"], quote=True)}">'
-        f'{cn_title(n)} · {html.escape(c["name"])}<span class="ch-meta">约 {c["w"]} 字</span></h2>'
-        f'<button class="copy-btn" onclick="copyChapter({n})">复制本章</button></div>\n'
+        f'  <div class="ch-head"><span class="head-left"></span>'
+        f'<h2 data-cn="{cn_num(n)}" data-t="{html.escape(c["name"], quote=True)}">'
+        f'{cn_title(n)} · {html.escape(c["name"])}</h2>'
+        f'<span class="head-side"><span class="ch-meta">约 {c["w"]} 字</span>'
+        f'<button class="bm-btn" data-n="{n}" onclick="toggleBm({n})" title="加入书签">☆</button>'
+        f'<button class="copy-btn" onclick="copyChapter({n})">复制本章</button></span></div>\n'
         f'  <div class="ch-body" id="body-{n}">' + ''.join(c['paras']) + '</div>\n'
         f'  <div class="ch-foot">' + ''.join(nav) + '</div>\n'
         f'</section>\n')

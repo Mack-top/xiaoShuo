@@ -10,3 +10,6 @@ __pycache__/
 # 上传/镜像中间产物
 *.part
 .tmp_ref/
+
+# 浏览器自动化临时产物
+.playwright-cli/
